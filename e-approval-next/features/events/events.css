@@ -1,0 +1,211 @@
+/* =========================================================
+   기념일 이벤트 (features/events)
+   1) 밤하늘 테마: html.theme-night 이면 사이트 전체 색 변수를 어두운 색으로 바꾼다.
+      모든 화면이 같은 변수(--c-white, --c-ink …)를 쓰기 때문에 헤더·카드·표·버튼이 한꺼번에 자연스럽게 바뀐다.
+      (흑백 반전 디자인 그대로: 검은 칸 → 밝은 칸, 흰 바탕 → 어두운 바탕)
+   2) 메인 페이지 효과: 배경 이미지 + 모자이크 트리·눈 결정 (EventStage)
+   ========================================================= */
+
+/* ----- 1) 밤하늘 테마 색 -----
+   원래 디자인처럼 "바탕 = 상자 색"을 같게 두고 선으로만 구분한다.
+   (바탕과 상자 색이 다르면 원래 안 보이던 상자가 네모로 드러남) */
+html.theme-night {
+  color-scheme: dark; /* 입력칸·스크롤바 같은 브라우저 기본 부품도 어둡게 */
+
+  /* 원래 흑백 디자인을 그대로 뒤집은 것: 흰 바탕 → 차분한 밤색 남색, 검은 글자·칸 → 부드러운 흰색.
+     채도를 낮추고(눈부심 X) 글자와 바탕의 대비도 순백·순흑보다 한 단계 낮췄다. */
+  --c-white: #121a2b;       /* 바탕 = 상자 (하나로 통일) */
+  --c-soft: #182237;        /* 옅은 면 (표 머리·칸) */
+  --c-line: #26314a;        /* 기본 선 */
+  --c-line-strong: #c3ccdc; /* 강조 선 */
+  --c-black: #c3ccdc;       /* 원래 검은 칸(선택·버튼·로고) → 부드러운 회청색 흰빛 */
+  --c-ink: #dce2ec;         /* 본문 글자 */
+  --c-sub: #98a3b7;         /* 보조 글자 */
+  --c-faint: #6d788e;       /* 흐린 글자 */
+  --c-on-black-sub: #4f5b72; /* 밝은 칸 위의 흐린 글자 */
+  --c-on-black-sub2: #4f5b72;
+  --c-tree-line: #34405a;   /* 조직도 연결선 */
+  --c-node-bg: #182237;     /* 조직도 칸 */
+  --c-badge-bg: #232e45;    /* 숫자 배지 */
+  --c-badge-fg: #98a3b7;
+  --c-preview-bg: #182237;  /* 메신저 파일 미리보기 바탕 */
+  --c-dash: #34405a;        /* 점선 (파일 올리기 칸) */
+  --c-error: #eda39a;       /* 오류 글자 */
+  --c-accent: #dcc28a;      /* 은은한 금색 포인트 (인사말·켜기 버튼) */
+}
+
+/* 오류 안내 칸: 밝은 화면에서는 검은 칸이지만, 밤에는 밝은 덩어리가 눈부시므로 옅은 면 + 금색 줄로 */
+html.theme-night .apv-alert--error,
+html.theme-night .sm-banner--error,
+html.theme-night .org-alert--error,
+html.theme-night .pki-error {
+  background: var(--c-soft);
+  color: var(--c-ink);
+  border-left: 2px solid var(--c-accent);
+}
+
+/* 메뉴 칸에 마우스를 올리면 금빛 밑줄 */
+html.theme-night .menu-box:hover {
+  box-shadow: inset 0 -2px 0 var(--c-accent);
+}
+
+/* 이미지·PDF 미리보기는 원래 색 그대로 */
+html.theme-night .apv-preview-body iframe,
+html.theme-night .apv-preview-body img {
+  background: #fff;
+}
+
+/* 헤더 켜기/끄기 버튼 */
+.header nav button.header-event {
+  white-space: nowrap;
+}
+
+html.theme-night .header nav button.header-event.is-on {
+  color: var(--c-accent);
+}
+
+/* ----- 2) 메인 페이지 효과 ----- */
+.event-stage {
+  position: relative;
+}
+
+.event-stage.is-on {
+  isolation: isolate;
+}
+
+.event-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* 제목 영역에만 은은한 빛 + 배경 이미지, 아래로 갈수록 바탕색(--c-white)에 녹아들어 경계가 안 보임 */
+  background:
+    linear-gradient(180deg, rgba(18, 26, 43, 0.15) 0%, rgba(18, 26, 43, 0.5) 50vh, var(--c-white) 100vh),
+    var(--event-bg, none) center top / 100% auto no-repeat,
+    radial-gradient(55% 70vh at 50% 0%, rgba(120, 140, 190, 0.16) 0%, rgba(18, 26, 43, 0) 100%);
+}
+
+.event-canvas {
+  /* 첫 화면(제목 영역)만 그린다 → 페이지 전체를 다시 그리지 않아 가볍다 */
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  height: calc(100vh - 56px);
+  height: calc(100svh - 56px);
+  min-height: 420px;
+  pointer-events: none; /* 클릭은 아래 내용으로 */
+  /* 아래 끝에서 눈이 뚝 끊기지 않게 서서히 사라짐 */
+  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent);
+  mask-image: linear-gradient(180deg, #000 80%, transparent);
+}
+
+.event-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* 첫 화면: 인사말 · 트리 · 제목 · 설명이 창 높이에 딱 맞게 한 화면에 보이고, 메뉴는 스크롤하면 아래에 나온다.
+   (창 높이 - 헤더 56px. 트리 크기는 남는 공간에 맞춰 자동으로 정해짐) */
+.event-stage.is-on .main {
+  padding-top: 0;
+}
+
+.event-stage.is-on .home-hero {
+  height: calc(100vh - 56px);
+  height: calc(100svh - 56px); /* 폰 주소창 높이까지 고려 */
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 36px;
+  text-align: center;
+}
+
+.event-stage.is-on .home-hero .description {
+  max-width: 640px;
+  margin-bottom: 0;
+}
+
+/* 뒤로 눈이 지나가도 글씨가 또렷하게 */
+.event-stage.is-on .home-hero .brand,
+.event-stage.is-on .home-hero .description {
+  text-shadow:
+    0 1px 3px rgba(18, 26, 43, 0.9),
+    0 0 12px rgba(18, 26, 43, 0.8);
+}
+
+.event-greeting {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  margin: 0;
+  color: var(--c-accent, #dcc28a);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow: 0 0 10px rgba(220, 194, 138, 0.25);
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  /* 폰: 헤더가 좁아서 켜기/끄기 버튼은 화면 오른쪽 아래에 작게 띄운다 (헤더는 원래 모양 그대로) */
+  .header nav button.header-event {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 40;
+    padding: 8px 12px;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius);
+    background: var(--c-white);
+    color: var(--c-sub);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  .event-canvas {
+    min-height: 400px;
+  }
+
+  .event-stage.is-on .home-hero {
+    min-height: 400px;
+    padding-bottom: 24px;
+  }
+
+  .event-greeting {
+    font-size: 15px;
+  }
+}
+
+/* ----- 인쇄: 테마와 상관없이 항상 흰 종이 ----- */
+@media print {
+  html.theme-night {
+    color-scheme: light;
+    --c-black: #000;
+    --c-ink: #111;
+    --c-sub: #555;
+    --c-faint: #8a8a8a;
+    --c-line: #e4e4e4;
+    --c-line-strong: #111;
+    --c-soft: #f6f6f6;
+    --c-white: #fff;
+    --c-on-black-sub: #bbb;
+  }
+
+  html.theme-night body,
+  html.theme-night .apv-paper {
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .event-backdrop,
+  .event-canvas,
+  .event-greeting,
+  .header-event {
+    display: none !important;
+  }
+}
